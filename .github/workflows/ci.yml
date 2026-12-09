@@ -1,0 +1,52 @@
+name: security
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    env:
+      # Nightly runs fuzz with a new seed and five times the examples; pushes use a fixed seed.
+      FUZZ_RANDOM: ${{ github.event_name == 'schedule' && '1' || '' }}
+      FUZZ_EXAMPLES: ${{ github.event_name == 'schedule' && '300' || '60' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the system under test
+        uses: actions/checkout@v4
+        with:
+          repository: dobdaniel1/payment-switch-simulator
+          path: switch
+
+      - name: Start the switch
+        run: docker compose -p switchsim -f switch/docker-compose.yml up -d --build --wait
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+      - run: ruff check . && ruff format --check .
+
+      - name: Access control, card data, hardening and fuzzing
+        run: pytest --junitxml=reports/pytest.xml
+
+      - name: OWASP ZAP API scan
+        if: success() || failure()
+        run: pytest -m zap --junitxml=reports/zap-pytest.xml
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports
+          path: reports
+
+      - if: failure()
+        run: docker compose -p switchsim -f switch/docker-compose.yml logs api

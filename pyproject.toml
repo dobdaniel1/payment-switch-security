@@ -1,0 +1,13 @@
+# Dependencies are pinned in requirements.txt; this file holds tool settings only.
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+testpaths = ["tests"]
+markers = ["zap: OWASP ZAP scan in Docker, about a minute (run with -m zap)"]
+addopts = "-m 'not zap' -ra"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
