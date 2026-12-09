@@ -38,6 +38,8 @@ Against switch `61d780e`, before any fix: 28 of 52 checks failed, the fuzzer fai
 | `true` accepted as an amount of 1 | Low | Amount must be a JSON integer |
 | 422 from reconciliation did not match the documented error schema | Low | Same shape as validation errors |
 
+**Root cause.** The switch was built as a target for functional, performance and fault testing, and access control was never in its requirements. No requirement meant no test, and no test meant nobody saw the gaps. The card numbers in 422 responses had a separate cause: the switch masked PANs everywhere it built a response itself, but validation errors come from a framework default that echoes the submitted value, and nobody had checked it.
+
 Already correct on the first run: PAN masking (first six, last four), no PAN or CVV in logs or the database, the keyed PAN hash, a masked settlement file, no CORS, client-set outcome fields ignored, SQL probes handled.
 
 After the fixes: 54 of 54 pass, fuzzing finds nothing at 60 examples per operation (300 on random seeds), and ZAP reports no unaccepted Medium or High alerts. The API and UI ([qa-automation-framework](https://github.com/dobdaniel1/qa-automation-framework)), [performance](https://github.com/dobdaniel1/payment-switch-perf), [model-based](https://github.com/dobdaniel1/payment-switch-mbt) and [chaos](https://github.com/dobdaniel1/payment-switch-chaos) suites pass against the secured switch.
