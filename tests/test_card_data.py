@@ -19,7 +19,7 @@ def mask_is_safe(masked: str, pan: str) -> bool:
 
 
 @pytest.mark.parametrize("length", [13, 16, 19])
-def test_responses_show_only_a_masked_pan(terminal, length):
+def test_check_that_responses_show_only_a_masked_pan_for_13_16_and_19_digits(terminal, length):
     pan = fresh_pan(length)
     r = terminal.purchase(pan=pan)
     assert r.status_code == 201, r.text
@@ -36,7 +36,7 @@ def test_responses_show_only_a_masked_pan(terminal, length):
         assert pan not in follow_up.text
 
 
-def test_duplicate_reply_shows_only_a_masked_pan(terminal):
+def test_check_that_a_duplicate_reply_shows_only_a_masked_pan(terminal):
     body = terminal.body()
     terminal.http.post("/v1/transactions", json=body)
     replay = terminal.http.post("/v1/transactions", json=body)
@@ -54,7 +54,7 @@ def test_duplicate_reply_shows_only_a_masked_pan(terminal):
         ("bad expiry", "expiry"),
     ],
 )
-def test_validation_errors_do_not_echo_the_pan(terminal, case, field):
+def test_check_that_validation_errors_name_the_field_without_echoing_the_pan(terminal, case, field):
     pan = fresh_pan()
     body = terminal.body(pan=pan)
     if case == "spaces in the pan":
@@ -73,7 +73,7 @@ def test_validation_errors_do_not_echo_the_pan(terminal, case, field):
     assert field in r.text, "the error should still name the field"
 
 
-def test_malformed_json_error_does_not_echo_the_pan(terminal):
+def test_check_that_a_malformed_json_error_does_not_echo_the_pan(terminal):
     pan = fresh_pan()
     raw = f'{{"pan": "{pan}", "amount": 100,'
     r = terminal.http.post(
@@ -83,14 +83,14 @@ def test_malformed_json_error_does_not_echo_the_pan(terminal):
     assert pan not in r.text
 
 
-def test_cvv_is_not_echoed(terminal):
+def test_check_that_a_cvv_sent_with_a_purchase_is_not_echoed(terminal):
     cvv = "8317"
     r = terminal.purchase(cvv=cvv, cvv2=cvv, card_security_code=cvv)
     assert r.status_code == 201
     assert "cvv" not in r.text.lower() and cvv not in r.text
 
 
-def test_settlement_file_holds_no_full_pan(operator, terminal):
+def test_check_that_the_settlement_file_holds_no_full_pan(operator, terminal):
     pan = fresh_pan()
     txn = terminal.purchase(pan=pan).json()
     batch = operator.post("/v1/settlement/batches", json={})
@@ -100,7 +100,7 @@ def test_settlement_file_holds_no_full_pan(operator, terminal):
     assert pan not in csv.text
 
 
-def test_logs_hold_no_pan_or_cvv(terminal):
+def test_check_that_switch_logs_hold_no_pan_or_cvv(terminal):
     since = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     time.sleep(1)
     pan, cvv = fresh_pan(), "4410"
@@ -118,7 +118,7 @@ def test_logs_hold_no_pan_or_cvv(terminal):
     assert not re.search(r"""cvv["']?\s*[:=]""", logs, re.IGNORECASE)
 
 
-def test_database_holds_no_pan_cvv_or_plain_hash(terminal):
+def test_check_that_the_database_holds_no_pan_cvv_or_unkeyed_pan_hash(terminal):
     pan, cvv = fresh_pan(), "5926"
     txn = terminal.purchase(pan=pan, cvv=cvv).json()
     dump = database_dump()
@@ -133,7 +133,7 @@ def test_database_holds_no_pan_cvv_or_plain_hash(terminal):
     assert cvv not in row.split("\t")
 
 
-def test_database_holds_no_plain_terminal_key(terminal):
+def test_check_that_the_database_holds_no_plain_terminal_key(terminal):
     dump = database_dump()
     assert terminal.terminal_id in dump, "the dump must hold the terminal we just made"
     assert terminal.key not in dump

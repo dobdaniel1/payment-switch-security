@@ -67,12 +67,12 @@ def alerts(report: dict) -> list[dict]:
     return [a for site in report["site"] for a in site["alerts"]]
 
 
-def test_scan_reached_the_api(zap_report):
+def test_check_that_the_zap_scan_reached_the_v1_endpoints(zap_report):
     urls = {i["uri"] for a in alerts(zap_report) for i in a["instances"]}
     assert any("/v1/" in u for u in urls), "ZAP should have exercised the /v1 endpoints"
 
 
-def test_no_unaccepted_medium_or_high_alerts(zap_report):
+def test_check_that_zap_reports_no_unaccepted_medium_or_high_alerts(zap_report):
     found = [
         f"[{a['riskdesc']}] {a['pluginid']} {a['alert']} ({a['count']} instances)"
         for a in alerts(zap_report)

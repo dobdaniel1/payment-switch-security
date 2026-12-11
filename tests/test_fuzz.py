@@ -48,7 +48,7 @@ schema = schemathesis.pytest.from_fixture("api_schema")
 # Reset wipes every other suite's data, so it is not fuzzed.
 @schema.exclude(path="/v1/admin/reset").parametrize()
 @FUZZ
-def test_operator_requests_never_fail_on_the_server(case):
+def test_check_that_generated_operator_requests_never_cause_a_500_or_break_the_schema(case):
     case.call_and_validate(headers=bearer(OPERATOR_KEY), checks=CHECKS)
 
 
@@ -56,7 +56,9 @@ def test_operator_requests_never_fail_on_the_server(case):
     name=[f"{method} {path}" for method, path in sorted(TERMINAL_OPERATIONS)]
 ).parametrize()
 @FUZZ
-def test_terminal_requests_never_fail_on_the_server(case, fuzz_terminal):
+def test_check_that_generated_terminal_requests_never_cause_a_500_or_break_the_schema(
+    case, fuzz_terminal
+):
     # Keep the generated request inside the terminal's own scope, so it reaches the real logic
     # instead of stopping at 403.
     if isinstance(case.body, dict):
