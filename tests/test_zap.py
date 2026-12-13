@@ -29,7 +29,7 @@ def scan_target() -> str:
 
 
 @pytest.fixture(scope="module")
-def zap_report():
+def zap_report(operator):
     REPORTS.mkdir(parents=True, exist_ok=True)
     REPORTS.chmod(0o777)  # ZAP runs as its own user inside the container
     subprocess.run(
@@ -60,7 +60,10 @@ def zap_report():
         check=True,
         timeout=1800,
     )
-    return json.loads((REPORTS / "zap.json").read_text())
+    yield json.loads((REPORTS / "zap.json").read_text())
+    # The active scan sets hosts to the values in the OpenAPI enum and leaves them there.
+    for host in operator.get("/v1/hosts").json():
+        operator.patch(f"/v1/hosts/{host['id']}", json={"status": "up"})
 
 
 def alerts(report: dict) -> list[dict]:

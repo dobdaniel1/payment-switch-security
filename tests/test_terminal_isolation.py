@@ -1,4 +1,4 @@
-"""One terminal must not read, charge on behalf of, or reverse another terminal's transactions
+"""One terminal must not read, charge on behalf of, reverse or void another terminal's transactions
 (broken object level authorization, OWASP API1)."""
 
 
@@ -17,6 +17,14 @@ def test_check_that_a_terminal_cannot_reverse_another_terminals_transaction_by_i
     txn = owner.purchase().json()
     assert other.http.post(f"/v1/transactions/{txn['id']}/reversal").status_code == 404
     assert operator.get(f"/v1/transactions/{txn['id']}").json()["status"] == "APPROVED"
+
+
+def test_check_that_a_terminal_cannot_void_another_terminals_transaction(new_terminal, operator):
+    owner, other = new_terminal(), new_terminal()
+    txn = owner.purchase().json()
+    assert other.http.post(f"/v1/transactions/{txn['id']}/void").status_code == 404
+    assert operator.get(f"/v1/transactions/{txn['id']}").json()["status"] == "APPROVED"
+    assert owner.http.post(f"/v1/transactions/{txn['id']}/void").json()["status"] == "VOIDED"
 
 
 def test_check_that_a_terminal_cannot_reverse_another_terminals_purchase_by_stan(

@@ -14,7 +14,7 @@ The system under test is [payment-switch-simulator](https://github.com/dobdaniel
 | Area | Tests | How | Reference |
 |---|---|---|---|
 | Authentication | 12 | Every operation in the live OpenAPI document is called without a key, with wrong keys and with a terminal key on operator endpoints. Rotated and removed keys stop working. Keys are long, unique and never shown twice | OWASP API2, API5 |
-| Terminal isolation | 8 | Two provisioned terminals. One tries to read, list, reverse by id, reverse by STAN, pre-record a reversal for, charge as, and replay the other's purchase | OWASP API1, PCI DSS 7.2 |
+| Terminal isolation | 9 | Two provisioned terminals. One tries to read, list, reverse by id, void, reverse by STAN, pre-record a reversal for, charge as, and replay the other's purchase | OWASP API1, PCI DSS 7.2 |
 | Card data | 15 | A fresh Luhn-valid PAN per test (13, 16 and 19 digits) is searched for in every response, validation and parse errors, the settlement file, the container logs and a full `pg_dump`. CVV fields must not be echoed, logged or stored, and no unkeyed SHA-256 of the PAN may be stored | PCI DSS 3.3.1, 3.4.1, 3.5.1 |
 | HTTP hardening | 17 | Security headers on API and console, no CORS for foreign origins, 2 MB bodies, SQL and path probes, NUL bytes, mass assignment of `status` or `response_code`, amounts that are not whole minor units, internals in error bodies | OWASP API3, API4, API8 |
 | Fuzzing | 2 | Schemathesis generates valid and invalid requests from the OpenAPI document, as the operator and as a terminal. No 500s; every answer must match its documented schema | PCI DSS 6.2.4 |
@@ -42,7 +42,7 @@ Against switch `61d780e`, before any fix: 28 of 52 checks failed, the fuzzer fai
 
 Already correct on the first run: PAN masking (first six, last four), no PAN or CVV in logs or the database, the keyed PAN hash, a masked settlement file, no CORS, client-set outcome fields ignored, SQL probes handled.
 
-After the fixes: 54 of 54 pass, fuzzing finds nothing at 60 examples per operation (300 on random seeds), and ZAP reports no unaccepted Medium or High alerts. The API and UI ([qa-automation-framework](https://github.com/dobdaniel1/qa-automation-framework)), [performance](https://github.com/dobdaniel1/payment-switch-perf), [model-based](https://github.com/dobdaniel1/payment-switch-mbt) and [chaos](https://github.com/dobdaniel1/payment-switch-chaos) suites pass against the secured switch.
+After the fixes: 55 of 55 pass, fuzzing finds nothing at 60 examples per operation (300 on random seeds), and ZAP reports no unaccepted Medium or High alerts. The API and UI ([qa-automation-framework](https://github.com/dobdaniel1/qa-automation-framework)), [performance](https://github.com/dobdaniel1/payment-switch-perf), [model-based](https://github.com/dobdaniel1/payment-switch-mbt) and [chaos](https://github.com/dobdaniel1/payment-switch-chaos) suites pass against the secured switch.
 
 ### Accepted ZAP alerts
 

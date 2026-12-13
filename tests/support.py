@@ -20,6 +20,7 @@ TERMINAL_OPERATIONS = {
     ("GET", "/v1/transactions"),
     ("GET", "/v1/transactions/{txn_id}"),
     ("POST", "/v1/transactions/{txn_id}/reversal"),
+    ("POST", "/v1/transactions/{txn_id}/void"),
     ("POST", "/v1/reversals"),
 }
 PUBLIC_PATHS = {"/health", "/ready"}
