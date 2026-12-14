@@ -87,7 +87,10 @@ def test_check_that_a_cvv_sent_with_a_purchase_is_not_echoed(terminal):
     cvv = "8317"
     r = terminal.purchase(cvv=cvv, cvv2=cvv, card_security_code=cvv)
     assert r.status_code == 201
-    assert "cvv" not in r.text.lower() and cvv not in r.text
+    assert "cvv" not in r.text.lower() and "security_code" not in r.text
+    # Whole values only: the CVV's digits can turn up inside a random STAN or RRN.
+    values = [str(v) for v in r.json().values()]
+    assert cvv not in values, f"a field holds the CVV: {r.text}"
 
 
 def test_check_that_the_settlement_file_holds_no_full_pan(operator, terminal):
